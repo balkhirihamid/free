@@ -1,0 +1,699 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { products } from "../../data/products";
+import Navbar from '../../ui/navbar.astro';
+import Footer from "../../ui/footer.astro";
+import { info } from "../../data/products.ts";
+import { getLangFromUrl, useTranslations, localizePath } from "../../i18n/utils";
+import { IconSend2 } from '@tabler/icons-astro';
+
+export function getStaticPaths() {
+  return products.map((product) => ({ params: { id: String(product.id) }, props: { product }}));
+}
+
+const { product } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const productUrl = new URL(localizePath(`/shop/${product.id}`, lang), import.meta.env.SITE).toString();
+const reviewScriptUrl  = 'https://script.google.com/macros/s/AKfycbzKXKBsE3YTtz7dy2AnOS2uhmT-N3v3Nf8bLqgxq2nDe9JLqF1IG3aEIuxPlQvxN-tt/exec'//'https://script.google.com/macros/s/AKfycbwXQh6Av1B7k8z3Z-C1tMHQJD5-_YlYTUUulSAzE_sNC6Rk-JzYw8VSfD89VF8urPjv/exec'
+const productName = product.id;
+
+const labels = {
+  reviewsCount: t('product.reviewsCount', { count: '{count}' }),
+  reviewsLoading: t('product.reviewsLoading'),
+  reviewsLoadError: t('product.reviewsLoadError'),
+  noReviews: t('product.noReviews'),
+  reviewSuccess: t('product.reviewSuccess'),
+  reviewError: t('product.reviewError'),
+  addToCart: t('common.addToCart'),
+  addedToCart: t('common.addedToCart'),
+  outOfStock: t('common.outOfStock'),
+  inStockAvail: t('product.inStockAvail', { count: product.stock }),
+  shopUrl: localizePath('/shop', lang),
+};
+---
+
+<Layout
+  title={`${product.name} | ${info.name.toUpperCase()}`}
+  description={product.shortDescription}
+  canonical={productUrl}
+  image={product.images[0]}
+  product={product}
+  breadcrumbs={[
+    { name: t('product.bcHome'), url: localizePath('/', lang) },
+    { name: t('product.bcShop'), url: localizePath('/shop', lang) },
+    { name: product.category, url: `${localizePath('/shop', lang)}?category=${product.category}` },
+    { name: product.name, url: productUrl },
+  ]}
+>
+<Navbar />
+
+  <main class="bg-white dark:bg-gray-950">
+    <!-- Breadcrumb -->
+    <div class="border-b border-gray-100 dark:border-gray-800">
+      <div class="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+        <nav class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+          <a href={localizePath('/', lang)} class="transition hover:text-indigo-600 dark:hover:text-indigo-400"> {t('product.bcHome')} </a>
+          <span>/</span>
+          <a href={localizePath('/shop', lang)} class="transition hover:text-indigo-600 dark:hover:text-indigo-400"> {t('product.bcShop')} </a>
+          <span>/</span>
+          <span class="truncate text-gray-900 dark:text-gray-200"> {product.name} </span>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Product -->
+    <section class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+      <div class="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
+        <!-- ================= IMAGES ================= -->
+        <div>
+          <!-- Main Image -->
+          <div class="relative aspect-square overflow-hidden rounded-2xl bg-gray-100 dark:bg-gray-900" >
+            <img id="main-image" src={`${import.meta.env.BASE_URL}${product.images[0]}`} alt={product.name} class="h-full w-full object-cover" />
+            {
+              product.oldPrice && (
+                <span class="absolute inset-s-4 top-4 rounded-full bg-red-500 px-3 py-1.5 text-xs font-semibold text-white"> {t('common.sale')} </span>
+              )
+            }
+          </div>
+
+          <!-- Thumbnails -->
+          <div class="mt-4 grid grid-cols-4 gap-3">
+            {
+              product.images.map((image, index) => (
+                <button type="button" data-image={`${import.meta.env.BASE_URL}${image}`} class:list={[ "product-thumbnail aspect-square overflow-hidden rounded-lg border-2 dark:bg-gray-900", index === 0 ? "border-indigo-600 dark:border-indigo-500" : "border-transparent", ]} >
+                  <img src={`${import.meta.env.BASE_URL}${image}`} alt={`${product.name} ${index + 1}`} class="h-full w-full object-cover" />
+                </button>
+              ))
+            }
+          </div>
+        </div>
+        <!-- ================= INFO ================= -->
+        <div class="flex flex-col">
+          <!-- Category -->
+          <p class="text-sm font-medium text-indigo-600 dark:text-indigo-400">{product.category}</p>
+          <!-- Title -->
+          <h1
+            class="mt-2 text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl"
+          >
+            {product.name}
+          </h1>
+          <!-- Rating -->
+          <div class="mt-4 flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-1">
+              <div class="flex text-yellow-400">
+                {
+                  Array.from({ length: 5 }).map(() => (
+                    <svg class="h-4 w-4 fill-current" viewBox="0 0 20 20">
+                      <path d="M10 15.27 16.18 19l-1.64-7.03L20 7.24l-7.19-.61L10 0 7.19 6.63 0 7.24l5.46 4.73L3.82 19z" />
+                    </svg>
+                  ))
+                }
+              </div>
+              <span class="text-sm font-semibold text-gray-900 dark:text-gray-200"
+                >{product.rating}</span
+              >
+            </div>
+            <span class="text-sm text-gray-400 dark:text-gray-500"
+              >{t('product.reviewsCount', { count: product.reviews })}</span
+            >
+          </div>
+          <!-- Price -->
+          <div class="mt-6 flex items-center gap-3">
+            <span class="text-3xl font-bold text-gray-900 dark:text-gray-100"
+              >${product.price.toFixed(2)}</span
+            >
+            {
+              product.oldPrice && (
+                <span class="text-lg text-gray-400 line-through dark:text-gray-500">
+                  ${product.oldPrice.toFixed(2)}
+                </span>
+              )
+            }
+          </div>
+          <!-- Description -->
+          <div class="mt-6 border-t border-gray-100 dark:border-gray-800 pt-6">
+            <h2 class="text-sm font-semibold text-gray-900 dark:text-gray-200">{t('product.description')}</h2>
+            <p class="mt-3 text-sm leading-7 text-gray-600 dark:text-gray-400">
+              {product.description}
+            </p>
+          </div>
+          <!-- Features -->
+          <div class="mt-6">
+            <h2 class="text-sm font-semibold text-gray-900 dark:text-gray-200">{t('product.features')}</h2>
+            <ul class="mt-3 space-y-2">
+              {
+                product.features.map((feature) => (
+                  <li class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                    <svg class="h-4 w-4 shrink-0 text-green-500 dark:text-green-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" >
+                      <path stroke-linecap="round" stroke-linejoin="round" d="m5 12 4 4L19 6" />
+                    </svg>
+                    {feature}
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+
+          <!-- Stock -->
+          <div class="mt-6">
+            {
+              product.stock > 0 ? (
+                <p class="flex items-center gap-2 text-sm font-medium text-green-600 dark:text-green-400">
+                  <span class="h-2 w-2 rounded-full bg-green-500 dark:bg-green-400" />
+                  {t('product.inStockAvail', { count: product.stock })}
+                </p>
+              ) : (
+                <p class="text-sm font-medium text-red-500 dark:text-red-400">{t('product.outOfStock')}</p>
+              )
+            }
+          </div>
+
+          <!-- Colors -->
+          <div class="mt-6">
+            {
+              product.colors && product.colors.length > 0 && (
+                <div>
+                  <h2 class="text-sm font-semibold text-gray-900 dark:text-gray-200">{t('product.colors')}</h2>
+                  <div class="mt-3 flex items-center gap-3">
+                    {
+                      product.colors.length>0 && product.colors.map((color, index) => (
+                        <button type="button" data-color-name={color.name} data-color-value={color.value} aria-label={color.name} aria-pressed={index === 0 ? 'true' : 'false'} class="color-option flex size-10 items-center justify-center rounded-full border border-gray-200 text-gray-500 hover:border-indigo-500 hover:text-indigo-500 dark:border-gray-700 dark:hover:border-indigo-400" >
+                          <span class="h-full w-full rounded-full border border-gray-200 dark:border-gray-700" style={`background-color: ${color.value}`}/>
+                        </button>
+                      )
+                    )}
+                  </div>
+                </div>
+              )
+            }
+          </div>
+
+          <!-- Quantity + Cart -->
+          <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+            <!-- Quantity -->
+            <div class="flex h-12 w-full items-center justify-between rounded-lg border border-gray-200 dark:border-gray-800 dark:bg-gray-900 sm:w-32" >
+              <button id="decrease" type="button" class="flex h-full w-10 items-center justify-center text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200" aria-label={t('product.decrease')} >
+                −
+              </button>
+
+              <span id="quantity" class="text-sm font-semibold text-gray-900 dark:text-gray-200"> 1 </span>
+
+              <button id="increase" type="button" class="flex h-full w-10 items-center justify-center text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200" aria-label={t('product.increase')} >
+                +
+              </button>
+            </div>
+
+            <!-- Add cart -->
+            <button
+              id="add-to-cart"
+              type="button"
+              class="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-6 text-sm font-semibold text-white transition hover:bg-indigo-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-gray-300 dark:disabled:bg-gray-800 dark:disabled:text-gray-600"
+              disabled={product.stock <= 0}
+            >
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L21 8H6" />
+                <circle cx="10" cy="20" r="1" /><circle cx="18" cy="20" r="1" />
+              </svg>
+
+              <span id="add-to-cart-text">
+                {product.stock > 0 ? t('common.addToCart') : t('common.outOfStock')}
+              </span>
+            </button>
+
+            <!-- Wishlist -->
+            <button type="button" id="wishlist-button" data-product-id={product.id} class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:border-red-200 hover:text-red-500 dark:border-gray-800 dark:text-gray-400 dark:hover:border-red-900 dark:hover:text-red-400" aria-label={t('product.wishlist')} >
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" >
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20.8 8.7c0 5.5-8.8 10.3-8.8 10.3S3.2 14.2 3.2 8.7A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.6Z" ></path>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Benefits -->
+          <div class="mt-8 grid grid-cols-1 gap-4 border-t border-gray-100 dark:border-gray-800 pt-6 sm:grid-cols-3" >
+            <!-- Free Shipping -->
+            <div class="flex items-center gap-3">
+              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-900" >
+                <svg class="h-5 w-5 text-gray-700 dark:text-gray-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" >
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"></path>
+                  <circle cx="7" cy="19" r="1.5"></circle>
+                  <circle cx="18" cy="19" r="1.5"></circle>
+                </svg>
+              </div>
+
+              <div>
+                <p class="text-xs font-semibold text-gray-900 dark:text-gray-200">{t('home.shipTitle')}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">{t('home.shipDesc')}</p>
+              </div>
+            </div>
+
+            <!-- Easy Returns -->
+            <div class="flex items-center gap-3">
+              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-900" >
+                <svg class="h-5 w-5 text-gray-700 dark:text-gray-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" >
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 4v6h6"></path>
+                </svg>
+              </div>
+
+              <div>
+                <p class="text-xs font-semibold text-gray-900 dark:text-gray-200">{t('home.returnsTitle')}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">{t('home.returnsDesc')}</p>
+              </div>
+            </div>
+
+            <!-- Secure Payment -->
+            <div class="flex items-center gap-3">
+              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-900" >
+                <svg class="h-5 w-5 text-gray-700 dark:text-gray-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" >
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 3 5 6v5c0 4.5 3 7.5 7 10 4-2.5 7-5.5 7-10V6z"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4"></path>
+                </svg>
+              </div>
+
+              <div>
+                <p class="text-xs font-semibold text-gray-900 dark:text-gray-200"> {t('home.paymentTitle')} </p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">{t('home.paymentDesc')}</p>
+              </div>
+            </div>
+          </div>
+          <!-- Product Content -->
+        </div>
+      </div>
+    </section>
+
+
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <section id="reviews" class="border-t border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-950">
+      <div class="mx-auto max-w-7xl px-4 p-2">
+        <div class="mt-2 flex flex-col gap-5">
+          
+          <div id="review-model" class="rounded-2xl">
+            
+            <div id="googleLoginWrapper" class="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 p-6 text-center dark:border-gray-700 bg-white dark:bg-gray-900 mb-4">
+              <p class="mb-3 text-sm text-gray-600 dark:text-gray-300">{t('product.loginPrompt')}</p>
+              <div id="buttonDiv"></div>
+            </div>
+
+            <form id="productReviewForm" class="hidden">
+              <!-- rating -->
+              <div class="flex w-full justify-center">
+                <div class="rounded-2xl border w-fit border-stone-200 bg-white p-1 shadow-xl shadow-stone-200/50">
+                  <div id="rating" class="relative w-55 shrink-0">
+                    <div class="flex gap-1 text-stone-200" aria-hidden="true">
+                      <svg class="h-10 w-10" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.09 6.26 6.91 1-5 4.87 1.18 6.87L12 17.76l-6.18 3.24L7 14.13 2 9.26l6.91-1L12 2Z"/></svg> <svg class="h-10 w-10" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.09 6.26 6.91 1-5 4.87 1.18 6.87L12 17.76l-6.18 3.24L7 14.13 2 9.26l6.91-1L12 2Z"/></svg> <svg class="h-10 w-10" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.09 6.26 6.91 1-5 4.87 1.18 6.87L12 17.76l-6.18 3.24L7 14.13 2 9.26l6.91-1L12 2Z"/></svg> <svg class="h-10 w-10" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.09 6.26 6.91 1-5 4.87 1.18 6.87L12 17.76l-6.18 3.24L7 14.13 2 9.26l6.91-1L12 2Z"/></svg> <svg class="h-10 w-10" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.09 6.26 6.91 1-5 4.87 1.18 6.87L12 17.76l-6.18 3.24L7 14.13 2 9.26l6.91-1L12 2Z"/></svg>
+                    </div>
+                    <div id="gold-fill" class="absolute inset-y-0 left-0 overflow-hidden pointer-events-none" style="width:0%">
+                      <div class="flex w-55 gap-1 text-amber-400" style="filter:drop-shadow(0 1px 2px #f59e0b40)">
+                        <svg class="h-10 w-10 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.09 6.26 6.91 1-5 4.87 1.18 6.87L12 17.76l-6.18 3.24L7 14.13 2 9.26l6.91-1L12 2Z"/></svg> <svg class="h-10 w-10 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.09 6.26 6.91 1-5 4.87 1.18 6.87L12 17.76l-6.18 3.24L7 14.13 2 9.26l6.91-1L12 2Z"/></svg> <svg class="h-10 w-10 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.09 6.26 6.91 1-5 4.87 1.18 6.87L12 17.76l-6.18 3.24L7 14.13 2 9.26l6.91-1L12 2Z"/></svg> <svg class="h-10 w-10 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.09 6.26 6.91 1-5 4.87 1.18 6.87L12 17.76l-6.18 3.24L7 14.13 2 9.26l6.91-1L12 2Z"/></svg> <svg class="h-10 w-10 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.09 6.26 6.91 1-5 4.87 1.18 6.87L12 17.76l-6.18 3.24L7 14.13 2 9.26l6.91-1L12 2Z"/></svg>
+                      </div>
+                    </div>
+                    <input type="hidden" name="Rating" id="rating-input-hidden" value="2.5" />
+                    <input type="range" id="rating-input" min="0" max="10" step="1" value="5" aria-label={t('product.rateLabel')} class="absolute inset-0 h-full w-full opacity-0 cursor-pointer" style="touch-action:pan-y">
+                  </div>
+                </div>
+              </div>
+
+              <input type="hidden" name="ProductName" id="productNameInput" value="" />
+              <input type="hidden" name="credential" id="hiddenCredential" />
+              <div class="flex gap-1 items-end">
+                <img id="userPicImg" src="" crossorigin="anonymous" referrerpolicy="no-referrer" alt="the image url given from google when user signed in" class="size-16 min-w-16 rounded-lg border border-gray-300 object-cover">
+                
+                <div class="flex flex-col w-full">
+                  <label id="userNameLabel" for="review-comment" class="mt-2 mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"></label>
+              
+                  <textarea id="review-comment" name="Comment" placeholder={t('product.reviewPlaceholder')} required maxlength="2000"
+                    class="w-full h-16 resize-y rounded-lg border border-gray-300 bg-white px-3 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500"
+                  ></textarea>
+                </div>
+
+                <button id="submitBtn" type="submit" class="rtl:rotate-180 flex items-center justify-center rounded-full bg-indigo-600 p-3 font-semibold text-white transition hover:bg-indigo-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60" > 
+                  <IconSend2 />
+                </button>
+              </div>
+            </form>
+          </div>
+          
+          <div class="lg:col-span-2">
+            <div class="flex flex-col gap-2 border-b border-gray-200 pb-5 dark:border-gray-800 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                  {t('product.whatCustomersSay')}
+                </h3>
+              </div>
+              <span id="reviewsCount" class="text-sm text-gray-500 dark:text-gray-400" >{t('product.reviewsLoading')}</span>
+            </div>
+
+            <div id="loadingReviews" class="mt-5 rounded-xl border border-gray-200 bg-white px-5 py-8 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400" >
+              {t('product.reviewsLoading')}
+            </div>
+            <div id="reviewsList" class="mt-5 space-y-4"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <script define:vars={{ productName, reviewScriptUrl, labels }}>
+
+      const GOOGLE_CLIENT_ID = "733687980644-vi4o228feo26o6v9j6rgs55ihj9k5cbi.apps.googleusercontent.com";
+      const APPS_SCRIPT_URL = reviewScriptUrl; 
+      document.getElementById('productNameInput').value = productName;
+
+      const input = document.getElementById('rating-input');
+      const fill = document.getElementById('gold-fill');
+      const ratingValue = document.getElementById('rating-input-hidden');
+
+      function updateRating() {
+        const step = Number(input.value);
+        const rating = step / 2;
+        fill.style.width = `${step * 10}%`;
+        fill.style.clipPath = `inset(0 2px 0 0)`;
+        ratingValue.value = rating.toFixed(1);
+      }
+      input.addEventListener('input', updateRating);
+      updateRating();
+
+      function decodeJwtResponse(token) {
+        try {
+          var base64Url = token.split('.')[1];
+          var base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+          var jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) { return '%' + ('0' + c.charCodeAt(0).toString(16)).slice(-2) }).join(''));
+          return JSON.parse(jsonPayload);
+        } catch (e) { return null; }
+      }
+
+      function handleCredentialResponse(response) {
+        const token = response.credential;
+        const payload = decodeJwtResponse(token);
+        if (!payload) return;
+
+        document.getElementById('hiddenCredential').value = token;
+        document.getElementById('userNameLabel').innerText = payload.name;
+        document.getElementById('userPicImg').src = payload.picture;
+
+        document.getElementById('googleLoginWrapper').classList.add('hidden');
+        document.getElementById('productReviewForm').classList.remove('hidden');
+      }
+
+      window.onload = function () {
+        if (typeof google !== 'undefined') {
+          google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredentialResponse });
+
+          google.accounts.id.renderButton(
+            document.getElementById("buttonDiv"), { theme: "outline", size: "large", shape: "pill" }
+          );
+        }
+        loadReviews();
+      };
+
+      function loadReviews() {
+        const reviewsList = document.getElementById('reviewsList');
+        const loadingReviews = document.getElementById('loadingReviews');
+        const reviewsCount = document.getElementById('reviewsCount');
+
+        fetch(`${APPS_SCRIPT_URL}?ProductName=${encodeURIComponent(productName)}`)
+          .then(res => res.json())
+          .then(data => {
+            loadingReviews.classList.add('hidden');
+            reviewsList.innerHTML = '';
+
+            if (!data || data.length === 0) {
+              reviewsCount.innerText = labels.reviewsCount.replace('{count}', '0');
+              reviewsList.innerHTML = `
+                <div class="rounded-xl border border-gray-200 bg-white p-5 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
+                  ${labels.noReviews}
+                </div>`;
+              return;
+            }
+
+            reviewsCount.innerText = labels.reviewsCount.replace('{count}', String(data.length));
+
+            data.reverse().forEach(review => {
+              const item = document.createElement('div');
+              item.className = "flex gap-3 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900";
+              item.innerHTML = `
+                <img src="${review.picture || 'https://via.placeholder.com/40'}" crossorigin="anonymous" referrerpolicy="no-referrer" alt="${review.name}" class="w-10 h-10 rounded-full border border-gray-200 object-cover">
+                <div class="flex flex-col w-full">
+                  <div class="flex items-center justify-between">
+                    <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">${review.name}</h4>
+                    <span class="text-xs text-gray-400">${new Date(review.date).toLocaleDateString()}</span>
+                  </div>
+                  <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">${review.comment}</p>
+                </div>
+              `;
+              reviewsList.appendChild(item);
+            });
+          })
+          .catch(err => {
+            loadingReviews.innerText = labels.reviewsLoadError;
+          });
+      }
+
+      const form = document.getElementById('productReviewForm');
+      const btn = document.getElementById('submitBtn');
+
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        btn.disabled = true;
+
+        fetch(APPS_SCRIPT_URL, { method: 'POST', body: new FormData(form) })
+          .then(res => res.json())
+          .then(data => {
+            if (data.result == 'error') {
+              showNotification(data.error, 4500, 'error'); btn.disabled = false; return;
+            }
+            showNotification(labels.reviewSuccess, 3000, 'success');
+            document.getElementById('review-comment').value = '';
+            loadReviews(); btn.disabled = false;
+          })
+          .catch(err => {
+            showNotification(labels.reviewError, 3000, 'error'); 
+            btn.disabled = false;
+          });
+      });
+
+      /**
+       * Function to display floating notifications
+       * @param {string} message - the message to display in the notification
+       * @param {number} delay - delay in milliseconds before the notification disappears (default: 3000)
+       * @param {string} type - type of notification: 'success', 'error', or 'alert' (default: 'success')
+       */
+      function showNotification(message, delay = 3000, type = 'success') {
+        let container = document.getElementById('global-toast-container');
+        if (!container) {
+          container = document.createElement('div');
+          container.id = 'global-toast-container';
+          container.className = 'fixed top-5 right-5 z-[99999] flex flex-col gap-3 pointer-events-none max-w-sm w-full px-4';
+          document.body.appendChild(container);
+        }
+
+        const toast = document.createElement('div');
+        
+        let bgClasses = 'bg-emerald-600 text-white';
+        let icon = '✓';
+
+        if (type === 'error') { bgClasses = 'bg-rose-600 text-white'; icon = '✕'; } 
+        else if (type === 'alert') { bgClasses = 'bg-amber-500 text-white'; icon = '⚠'; }
+
+        toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl text-sm font-medium transition-all transform translate-y-3 opacity-0 duration-300 ${bgClasses}`;
+
+        toast.innerHTML = ` <span class="text-base font-bold flex-shrink-0">${icon}</span> <span class="flex-grow">${message}</span> `;
+
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.classList.remove('translate-y-3', 'opacity-0');
+          toast.classList.add('translate-y-0', 'opacity-100');
+        }, 10);
+
+        setTimeout(() => {
+          toast.classList.remove('translate-y-0', 'opacity-100');
+          toast.classList.add('translate-y-3', 'opacity-0');
+          setTimeout(() => { toast.remove(); }, 300); 
+        }, delay);
+      }
+    </script>
+  </main>
+  <Footer/>
+</Layout>
+
+<script>
+  // Image gallery
+  const mainImage = document.getElementById("main-image");
+  const thumbnails = document.querySelectorAll<HTMLButtonElement>(".product-thumbnail");
+
+  thumbnails.forEach((thumbnail) => {
+    thumbnail.addEventListener("click", () => {
+      const image = thumbnail.dataset.image;
+
+      if (image && mainImage) {
+        mainImage.setAttribute("src", image);
+      }
+
+      thumbnails.forEach((item) => {
+        item.classList.remove("border-indigo-600");
+        item.classList.add("border-transparent");
+      });
+
+      thumbnail.classList.remove("border-transparent");
+      thumbnail.classList.add("border-indigo-600");
+    });
+  });
+
+  // Quantity
+  const quantityElement = document.getElementById("quantity");
+  const decrease = document.getElementById("decrease");
+  const increase = document.getElementById("increase");
+
+  let quantity = 1;
+
+  decrease?.addEventListener("click", () => {
+    if (quantity > 1) {
+      quantity--;
+
+      if (quantityElement) {
+        quantityElement.textContent = String(quantity);
+      }
+    }
+  });
+
+  increase?.addEventListener("click", () => {
+    quantity++;
+
+    if (quantityElement) {
+      quantityElement.textContent = String(quantity);
+    }
+  });
+</script>
+
+<script define:vars={{ productId: product.id, stock: product.stock, labels }}>
+  const CART_KEY = "shop_cart";
+
+  const addToCartButton = document.getElementById("add-to-cart");
+  const addToCartText = document.getElementById("add-to-cart-text");
+
+
+  // Color selection
+  const colorButtons = Array.from(document.querySelectorAll(".color-option"));
+  let selectedColor = null;
+
+  function setSelectedColor(button) {
+    colorButtons.forEach((item) => {
+      const active = item === button;
+      item.setAttribute("aria-pressed", active ? "true" : "false");
+      item.classList.toggle("border-indigo-600", active);
+      item.classList.toggle("ring-2", active);
+      item.classList.toggle("ring-indigo-200", active);
+      item.classList.toggle("dark:ring-indigo-900", active);
+      item.classList.toggle("border-gray-200", !active);
+      item.classList.toggle("dark:border-gray-700", !active);
+    });
+
+    selectedColor = button
+      ? { name: button.dataset.colorName || "", value: button.dataset.colorValue || "" }
+      : null;
+  }
+
+  colorButtons.forEach((button) => { button.addEventListener("click", () => setSelectedColor(button)); });
+
+  if (colorButtons.length > 0) { setSelectedColor(colorButtons[0]); }
+
+
+  function getCart() {
+    try { return JSON.parse(localStorage.getItem(CART_KEY) || "[]");} 
+    catch {return [];}
+  }
+
+
+  function saveCart(cart) {
+    localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    window.dispatchEvent(new CustomEvent("cart-updated"));
+  }
+
+
+  function updateCartCount() {
+    const countElement = document.getElementById("itemsCount");
+    if (!countElement) return;
+
+    const count = getCart()?.length;
+    countElement.textContent = String(count);
+    countElement.classList.toggle("hidden", count === 0);
+  }
+
+
+  addToCartButton?.addEventListener("click", () => {
+    if (stock <= 0) return;
+    const cart = getCart();
+
+    const existingItem = cart.find((item) => item.id === productId);
+    const qte = document.getElementById("quantity"); 
+    const quantity = parseInt(qte?.textContent || "1", 10);
+
+    if (existingItem) {
+      if (existingItem.quantity < stock) { existingItem.quantity++; }
+      if (selectedColor) { existingItem.color = selectedColor; }
+    } 
+    else { cart.push({ id: productId, quantity: quantity, color: selectedColor }); }
+
+    saveCart(cart);
+
+    updateCartCount();
+
+    if (addToCartText) { addToCartText.textContent = labels.addedToCart; }
+
+
+    addToCartButton?.classList.remove( "bg-indigo-600" );
+
+    addToCartButton?.classList.add("bg-green-600");
+
+    setTimeout(() => {
+      if (addToCartText) { addToCartText.textContent = labels.addToCart;}
+      addToCartButton?.classList.remove("bg-green-600");
+      addToCartButton?.classList.add("bg-indigo-600");
+    }, 800);
+  });
+  // Wishlist
+  const WISHLIST_KEY = "shop_wishlist";
+  const wishlistButton = document.getElementById("wishlist-button");
+
+  function getWishlist() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(WISHLIST_KEY) || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch { return []; }
+  }
+
+  function saveWishlist(ids) {
+    localStorage.setItem(WISHLIST_KEY, JSON.stringify(ids));
+    window.dispatchEvent(new CustomEvent("wishlist-updated"));
+  }
+
+  function isSaved() {
+    return getWishlist().some((item) => String(item) === String(productId));
+  }
+
+  function renderWishlistState() {
+    if (!wishlistButton) return;
+    const saved = isSaved();
+    const svg = wishlistButton.querySelector("svg");
+    wishlistButton.classList.toggle("text-red-500", saved);
+    wishlistButton.classList.toggle("dark:text-red-400", saved);
+    wishlistButton.classList.toggle("border-red-200", saved);
+    wishlistButton.classList.toggle("dark:border-red-900", saved);
+    if (svg) { svg.setAttribute("fill", saved ? "currentColor" : "none"); }
+  }
+
+  wishlistButton?.addEventListener("click", () => {
+    const saved = isSaved();
+    const next = saved
+      ? getWishlist().filter((item) => String(item) !== String(productId))
+      : [...getWishlist(), productId];
+    saveWishlist(next);
+    renderWishlistState();
+  });
+
+  renderWishlistState();
+  window.addEventListener("wishlist-updated", renderWishlistState);
+
+  updateCartCount();
+</script>

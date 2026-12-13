@@ -1,0 +1,250 @@
+---
+import '../styles/global.css'
+import { info } from '../data/products.ts'
+import {
+  getLangFromUrl,
+  getDirection,
+  getPathWithoutLocale,
+  localizePath,
+  getOgLocale,
+  locales,
+} from '../i18n/utils.ts'
+import { defaultLang } from '../i18n/ui.ts'
+
+interface Product {
+  id?: string;
+  name: string;
+  description?: string;
+  shortDescription?: string;
+  price?: number;
+  oldPrice?: number;
+  currency?: string;
+  category?: string;
+  images?: string[];
+  rating?: number;
+  reviews?: number;
+  stock?: number;
+  sku?: string;
+  slug?: string;
+}
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  canonical?: string;
+  type?: "website" | "product" | "article";
+  noindex?: boolean;
+  product?: Product;
+  breadcrumbs?: { name: string; url: string; }[];
+}
+
+const {
+  title = info.name.toUpperCase(),
+  description = "Discover our latest products and collections.",
+  image = "open_graph.webp",
+  canonical,
+  type = "website",
+  noindex = false,
+  product,
+  breadcrumbs = [],
+} = Astro.props;
+
+// --------------------------------------------------
+// LOCALE
+// --------------------------------------------------
+
+const lang = getLangFromUrl(Astro.url);
+const dir = getDirection(lang);
+const pathWithoutLocale = getPathWithoutLocale(Astro.url);
+
+// --------------------------------------------------
+// SITE CONFIG
+// --------------------------------------------------
+
+const siteName = info.name.toUpperCase();
+
+const siteUrl = import.meta.env.SITE;
+
+const absolute = (path: string) => new URL(path, siteUrl).toString();
+
+const fullCanonical = canonical ?? absolute(Astro.url.pathname);
+
+const productTitle = product ? `${product.name} | ${siteName}` : title;
+
+const productDescription = product?.shortDescription ?? product?.description ?? description;
+
+const ogImage = product?.images?.[0] ?? image;
+
+const fullOgImage = absolute(ogImage);
+
+// --------------------------------------------------
+// HREFLANG
+// --------------------------------------------------
+
+const alternates = locales.map((locale) => ({
+  locale,
+  href: absolute(localizePath(pathWithoutLocale, locale)),
+}));
+
+// --------------------------------------------------
+// JSON-LD
+// --------------------------------------------------
+
+const sameAs = info.media.split(',').map((item) => item.trim()).filter(Boolean);
+
+const organizationSchema = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": `${siteUrl}#organization`,
+  name: siteName,
+  url: siteUrl,
+  logo: absolute("favicon.svg"),
+  sameAs,
+};
+
+const websiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": `${siteUrl}#website`,
+  name: siteName,
+  url: siteUrl,
+  inLanguage: lang,
+  publisher: { "@id": `${siteUrl}#organization` },
+  potentialAction: {
+    "@type": "SearchAction",
+    target: {
+      "@type": "EntryPoint",
+      urlTemplate: `${absolute(localizePath("/shop", lang))}?search={search_term_string}`,
+    },
+    "query-input": "required name=search_term_string",
+  },
+};
+
+const productSchema = product ? {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: product.name,
+  description: product.description ?? product.shortDescription,
+  image: product.images?.map((img) => absolute(img)),
+  sku: product.sku,
+  category: product.category,
+  brand: { "@type": "Brand", name: siteName },
+  url: fullCanonical,
+  ...(product.rating && product.reviews
+    ? {
+        aggregateRating: {
+          "@type": "AggregateRating",
+          ratingValue: product.rating,
+          reviewCount: product.reviews,
+        },
+      }
+    : {}),
+  offers: {
+    "@type": "Offer",
+    url: fullCanonical,
+    priceCurrency: product.currency ?? "USD",
+    price: product.price,
+    availability: product.stock && product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    itemCondition: "https://schema.org/NewCondition",
+    seller: { "@type": "Organization", name: siteName },
+  },
+} : null;
+
+const breadcrumbSchema = breadcrumbs.length > 0 ? {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: breadcrumbs.map((item, index) => ({
+    "@type": "ListItem",
+    position: index + 1,
+    name: item.name,
+    item: item.url.startsWith("http") ? item.url : absolute(item.url),
+  })),
+} : null;
+
+---
+
+<!doctype html>
+<html lang={lang} dir={dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
+    <link rel="icon" href={`${import.meta.env.BASE_URL}favicon.png`} />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="sitemap" href={`${import.meta.env.BASE_URL}sitemap-index.xml`} />
+
+    <title>{product ? productTitle : title}</title>
+    <meta name="description" content={product ? productDescription : description} />
+    <meta name="robots" content={noindex ? "noindex,nofollow" : "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1"} />
+    <link rel="canonical" href={fullCanonical} />
+
+    <!-- ALTERNATE LOCALES -->
+    {alternates.map((alt) => (
+      <link rel="alternate" hreflang={alt.locale} href={alt.href} />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={absolute(localizePath(pathWithoutLocale, defaultLang))} />
+
+    <!-- THEME -->
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light dark" />
+
+    <!-- OPEN GRAPH -->
+    <meta property="og:type" content={product ? "product" : type} />
+    <meta property="og:title" content={product ? productTitle : title} />
+    <meta property="og:description" content={product ? productDescription : description} />
+    <meta property="og:url" content={fullCanonical} />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:locale" content={getOgLocale(lang)} />
+    {locales.filter((l) => l !== lang).map((l) => (
+      <meta property="og:locale:alternate" content={getOgLocale(l)} />
+    ))}
+    <meta property="og:image" content={fullOgImage} />
+    <meta property="og:image:alt" content={product?.name ?? title} />
+
+    <!-- PRODUCT OG -->
+    {product && (
+      <>
+        <meta property="product:price:amount" content={String(product.price)} />
+        <meta property="product:price:currency" content={product.currency ?? "USD"} />
+        <meta property="product:availability" content={product.stock && product.stock > 0 ? "in stock" : "out of stock"} />
+        {product.category && <meta property="product:category" content={product.category} />}
+      </>
+    )}
+
+    <!-- TWITTER / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={product ? productTitle : title} />
+    <meta name="twitter:description" content={product ? productDescription : description} />
+    <meta name="twitter:image" content={fullOgImage} />
+    <meta name="twitter:image:alt" content={product?.name ?? title} />
+
+    <!-- MOBILE / BROWSER -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content={siteName} />
+
+    <!-- GEO -->
+    <meta name="geo.region" content="MA" />
+    <meta name="geo.placename" content="Morocco" />
+
+    <!-- JSON-LD -->
+    <script type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
+    <script type="application/ld+json" set:html={JSON.stringify(websiteSchema)} />
+    {productSchema && <script type="application/ld+json" set:html={JSON.stringify(productSchema)} />}
+    {breadcrumbSchema && <script type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />}
+
+    <script is:inline>
+      const theme = (() => {
+        if (typeof localStorage !== 'undefined' && localStorage.getItem('theme')) { return localStorage.getItem('theme'); }
+        if (window.matchMedia('(prefers-color-scheme: dark)').matches) { return 'dark'; }
+        return 'light';
+      })();
+
+      theme === 'dark' && document.documentElement.classList.add('dark')
+    </script>
+  </head>
+  <body class="flex flex-col items-center min-h-screen bg-white dark:bg-gray-950">
+    <slot />
+  </body>
+</html>

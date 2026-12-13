@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+@keyframes slideout { to { transform: translateX(-100vw); } } 
+@keyframes slidein { from { transform: translateX(100vw); } } 
+@view-transition{ navigation: auto; }
+
+::view-transition-group(root) { 
+  animation-duration: 1s; 
+  animation-timing-function: ease;
+} 
+::view-transition-old(root) { animation-name: slideout; } 
+::view-transition-new(root) { animation-name: slidein; }
+
+main{
+  view-transition-class: content-page;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));

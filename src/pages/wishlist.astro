@@ -1,0 +1,216 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { products } from "../data/products";
+import Navbar from "../ui/navbar.astro";
+import Footer from "../ui/footer.astro";
+import { getLangFromUrl, useTranslations, localizePath } from "../i18n/utils";
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const L = (path: string) => localizePath(path, lang);
+
+const labels = {
+  addToCart: t('wishlist.addToCart'),
+  addedToCart: t('common.addedToCart'),
+  outOfStock: t('common.outOfStock'),
+  remove: t('wishlist.remove'),
+  removeItem: t('common.remove', { name: '{name}' }),
+  emptyWishlist: t('wishlist.emptyTitle'),
+  shopUrl: L('/shop'),
+};
+---
+
+<Layout title={t('seo.wishlistTitle')} description={t('seo.wishlistDesc')}>
+  <Navbar />
+  <main class="min-h-screen bg-gray-50 dark:bg-gray-950">
+    <section class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <!-- Header -->
+      <div>
+        <p class="text-sm font-semibold text-indigo-600 dark:text-indigo-400">
+          {t('wishlist.eyebrow')}
+        </p>
+        <h1 class="mt-2 text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
+          {t('wishlist.title')}
+        </h1>
+      </div>
+
+      <!-- Wishlist items (rendered by JavaScript) -->
+      <div id="wishlist-items" class="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-4"></div>
+
+      <!-- Empty wishlist -->
+      <div id="empty-wishlist" class="hidden rounded-xl border border-gray-200 bg-white px-6 py-16 text-center dark:border-gray-800 dark:bg-gray-900">
+        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800">
+          <svg class="h-7 w-7 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.8 8.7c0 5.5-8.8 10.3-8.8 10.3S3.2 14.2 3.2 8.7A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.6Z" />
+          </svg>
+        </div>
+        <h2 class="mt-5 text-lg font-semibold text-gray-900 dark:text-gray-100">
+          {t('wishlist.emptyTitle')}
+        </h2>
+        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+          {t('wishlist.emptyDesc')}
+        </p>
+        <a href={L('/shop')} class="mt-6 inline-flex h-11 items-center justify-center rounded-lg bg-gray-900 px-6 text-sm font-semibold text-white transition hover:bg-gray-800 dark:bg-gray-100 dark:text-gray-900 dark:hover:bg-gray-200" >
+          {t('cart.continueShopping')}
+        </a>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Layout>
+
+<script define:vars={{ products, labels }}>
+  const WISHLIST_KEY = "shop_wishlist";
+  const CART_KEY = "shop_cart";
+
+  function getWishlist() {
+    try {
+      const stored = localStorage.getItem(WISHLIST_KEY);
+      const parsed = stored ? JSON.parse(stored) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch { return []; }
+  }
+
+  function saveWishlist(ids) {
+    localStorage.setItem(WISHLIST_KEY, JSON.stringify(ids));
+    window.dispatchEvent(new CustomEvent("wishlist-updated"));
+  }
+
+  function getCart() {
+    try {
+      const stored = localStorage.getItem(CART_KEY);
+      const parsed = stored ? JSON.parse(stored) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch { return []; }
+  }
+
+  function updateCartCount() {
+    const countElement = document.getElementById("itemsCount");
+    if (!countElement) return;
+    const count = getCart().reduce((total, item) => {
+      const quantity = Number(item?.quantity);
+      return total + (Number.isFinite(quantity) && quantity > 0 ? quantity : 0);
+    }, 0);
+    countElement.textContent = String(count);
+    countElement.classList.toggle("hidden", count === 0);
+  }
+
+  function addToCart(product) {
+    const cart = getCart();
+    const existing = cart.find((item) => String(item.id) === String(product.id));
+    if (existing) { existing.quantity = Number(existing.quantity || 1) + 1; }
+    else { cart.push({ id: product.id, quantity: 1 }); }
+    localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    window.dispatchEvent(new CustomEvent("cart-updated"));
+    updateCartCount();
+  }
+
+  function formatPrice(price) {
+    const value = Number(price) || 0;
+    return `$${value.toFixed(2)}`;
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  const productsById = new Map(products.map((product) => [String(product.id), product]));
+
+  function renderWishlist() {
+    const container = document.getElementById("wishlist-items");
+    const emptyElement = document.getElementById("empty-wishlist");
+    if (!container || !emptyElement) return;
+
+    const wishlist = getWishlist();
+    const items = wishlist.map((id) => productsById.get(String(id))).filter(Boolean);
+
+    if (items.length === 0) {
+      container.innerHTML = "";
+      container.classList.add("hidden");
+      emptyElement.classList.remove("hidden");
+      return;
+    }
+
+    emptyElement.classList.add("hidden");
+    container.classList.remove("hidden");
+
+    container.innerHTML = items.map((product) => {
+      const image = product.images?.[0]?.startsWith("http")
+        ? product.images[0]
+        : `/${product.images?.[0]}`;
+      const inStock = Number(product.stock ?? 0) > 0;
+      const removeLabel = labels.removeItem.replace("{name}", product.name);
+
+      return `<article class="group min-w-0">
+        <div class="relative">
+          <a href="${labels.shopUrl}/${product.id}" class="block aspect-square overflow-hidden rounded-xl bg-gray-100 dark:bg-gray-800">
+            <img src="${image}" alt="${escapeHtml(product.name)}" loading="lazy" decoding="async" class="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+          </a>
+          <button type="button" data-remove="${product.id}" class="absolute inset-e-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-gray-600 shadow-sm backdrop-blur transition hover:bg-white hover:text-red-500 dark:bg-gray-800/90 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-red-400" aria-label="${escapeHtml(removeLabel)}">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.8 8.7c0 5.5-8.8 10.3-8.8 10.3S3.2 14.2 3.2 8.7A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.6Z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        <div class="pt-4">
+          <p class="text-xs font-medium text-gray-400 dark:text-gray-500">${escapeHtml(product.category ?? 'unv')}</p>
+          <h2 class="mt-1 truncate text-sm font-medium text-gray-900 dark:text-gray-200">
+            <a href="${labels.shopUrl}/${product.id}" class="transition hover:text-indigo-600 dark:hover:text-indigo-400">${escapeHtml(product.name)}</a>
+          </h2>
+          <div class="mt-2">
+            <span class="text-sm font-bold text-gray-900 dark:text-gray-100">${formatPrice(product.price)}</span>
+          </div>
+          <button type="button" data-add-cart="${product.id}" ${inStock ? "" : "disabled"} class="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-gray-900 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-gray-300 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-indigo-600 dark:disabled:bg-gray-800 dark:disabled:text-gray-600">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L21 8H6" />
+              <circle cx="10" cy="20" r="1" />
+              <circle cx="18" cy="20" r="1" />
+            </svg>
+            ${inStock ? escapeHtml(labels.addToCart) : escapeHtml(labels.outOfStock)}
+          </button>
+        </div>
+      </article>`;
+    }).join("");
+  }
+
+  const container = document.getElementById("wishlist-items");
+  container?.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+
+    const removeButton = target.closest("[data-remove]");
+    if (removeButton) {
+      const id = removeButton.getAttribute("data-remove");
+      if (id === null) return;
+      saveWishlist(getWishlist().filter((item) => String(item) !== String(id)));
+      renderWishlist();
+      return;
+    }
+
+    const addButton = target.closest("[data-add-cart]");
+    if (addButton) {
+      const id = addButton.getAttribute("data-add-cart");
+      if (id === null) return;
+      const product = productsById.get(String(id));
+      if (!product || Number(product.stock ?? 0) <= 0) return;
+      addToCart(product);
+      const original = addButton.innerHTML;
+      addButton.textContent = labels.addedToCart;
+      setTimeout(() => { addButton.innerHTML = original; }, 1000);
+    }
+  });
+
+  renderWishlist();
+  updateCartCount();
+  window.addEventListener("wishlist-updated", renderWishlist);
+  window.addEventListener("storage", (event) => {
+    if (event.key === WISHLIST_KEY) renderWishlist();
+    if (event.key === CART_KEY) updateCartCount();
+  });
+</script>

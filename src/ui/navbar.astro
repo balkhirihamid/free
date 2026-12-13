@@ -1,0 +1,171 @@
+---
+import { info } from "../data/products";
+import { languages, defaultLang } from "../i18n/ui";
+import { useTranslations, getLangFromUrl, localizePath, getPathWithoutLocale } from "../i18n/utils";
+import { IconBrightness } from '@tabler/icons-astro'
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const currentPath = getPathWithoutLocale(Astro.url);
+const L = (path: string) => localizePath(path, lang);
+const allLangs = Object.entries(languages);
+---
+
+<nav class="sticky top-0 z-50 border-b border-gray-200 bg-white/95 backdrop-blur w-full dark:border-gray-800 dark:bg-gray-900/95">
+  <div class="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6 justify-between lg:px-8">
+
+    <!-- Logo -->
+    <a href={L('/')} class="shrink-0 text-2xl font-black tracking-tight text-gray-900 dark:text-white"> {info.name}<span class="text-indigo-600">.</span> </a>
+
+    <!-- Desktop Navigation -->
+    <div class="hidden items-center gap-7 md:flex">
+      <a href={L('/')} class="text-sm font-medium text-gray-900 transition hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400"> {t('nav.home')} </a>
+      <a href={L('/shop')} class="text-sm font-medium text-gray-600 transition hover:text-indigo-600 dark:text-gray-300 dark:hover:text-indigo-400"> {t('nav.shop')} </a>
+      <a href={L('/shop')} class="text-sm font-medium text-gray-600 transition hover:text-indigo-600 dark:text-gray-300 dark:hover:text-indigo-400"> {t('nav.categories')} </a>
+      <a href={L('/contact')} class="text-sm font-medium text-gray-600 transition hover:text-indigo-600 dark:text-gray-300 dark:hover:text-indigo-400"> {t('nav.contact')} </a>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-1">
+
+      <!-- Language switcher -->
+      <div class="hidden items-center gap-1 sm:flex" aria-label={t('nav.language')}>
+        {allLangs.map(([code, meta]) => (
+          <a
+            href={localizePath(currentPath, code as keyof typeof languages)}
+            hreflang={code}
+            aria-label={meta.name}
+            title={meta.name}
+            class:list={[
+              "rounded-lg px-2 py-1 text-xs font-semibold uppercase transition",
+              code === lang
+                ? "bg-indigo-600 text-white"
+                : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white",
+            ]}
+          >{code}</a>
+        ))}
+      </div>
+
+      <!-- Theme -->
+      <span id="themeToggle" class="rounded-lg p-2 cursor-pointer text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white" aria-label={t('nav.toggleTheme')} >
+        <IconBrightness class="h-5 w-5" />
+      </span>
+
+      <!-- Wishlist -->
+      <a href={L('/wishlist')} class="hidden rounded-lg p-2 text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 sm:block dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white" aria-label={t('nav.wishlist')} >
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.8 8.7c0 5.5-8.8 10.3-8.8 10.3S3.2 14.2 3.2 8.7A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.6Z" />
+        </svg>
+      </a>
+
+      <!-- Cart -->
+      <a href={L('/cart')} class="relative rounded-lg p-2 text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white" aria-label={t('nav.cart')} >
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h2l2.4 11.2a2.2 2.2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L21 8H6" />
+          <circle cx="10" cy="20" r="1" />
+          <circle cx="18" cy="20" r="1" />
+        </svg>
+
+        <span id="itemsCount" class="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] font-bold text-white" >
+          2
+        </span>
+      </a>
+
+      <!-- Mobile Menu -->
+      <button id="menu-btn" class="rounded-lg p-2 text-gray-600 transition hover:bg-gray-100 md:hidden dark:text-gray-300 dark:hover:bg-gray-800" aria-label={t('nav.openMenu')} aria-expanded="false" >
+        <svg id="menu-icon" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"> <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16" /> </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Menu -->
+  <div id="mobile-menu" class="hidden border-t border-gray-100 bg-white md:hidden dark:border-gray-800 dark:bg-gray-900" >
+    <div class="space-y-1 bg-gray-200 px-4 py-4 dark:bg-gray-900">
+      <a href={L('/')} class="block rounded-lg px-3 py-2.5 text-sm font-medium text-gray-900 hover:bg-gray-50 dark:text-white dark:hover:bg-gray-800"> {t('nav.home')} </a>
+      <a href={L('/shop')} class="block rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"> {t('nav.shop')} </a>
+      <a href={L('/shop')} class="block rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"> {t('nav.categories')} </a>
+      <a href={L('/contact')} class="block rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"> {t('nav.contact')} </a>
+
+      <!-- Mobile language switcher -->
+      <div class="flex items-center gap-2 pt-2">
+        {allLangs.map(([code, meta]) => (
+          <a
+            href={localizePath(currentPath, code as keyof typeof languages)}
+            hreflang={code}
+            class:list={[
+              "rounded-lg px-3 py-1.5 text-xs font-semibold uppercase transition",
+              code === lang
+                ? "bg-indigo-600 text-white"
+                : "border border-gray-300 text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800",
+            ]}
+          >{meta.name}</a>
+        ))}
+      </div>
+    </div>
+  </div>
+</nav>
+
+<script define:vars={{ openMenuLabel: t('nav.openMenu'), closeMenuLabel: t('nav.closeMenu') }}>
+  const searchButton = document.getElementById("mobile-search-button");
+  const searchPanel = document.getElementById("mobile-search");
+  const searchInput = document.getElementById("mobile-search-input");
+  const menuButton = document.getElementById("menu-btn");
+  const menu = document.getElementById("mobile-menu");
+  const menuPath = document.getElementById("menu-icon-path");
+
+
+  const handleToggleClick = () => {
+    document.documentElement.classList.toggle('dark');
+    const isDark = document.documentElement.classList.contains('dark');
+    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+  };
+
+  document.getElementById('themeToggle')?.addEventListener('click', handleToggleClick);
+
+  /* Mobile search */
+  searchButton?.addEventListener("click", () => {
+    if (!searchPanel) return;
+    const isHidden = searchPanel.classList.contains("hidden");
+    searchPanel.classList.toggle("hidden", !isHidden);
+    searchButton.setAttribute("aria-expanded", String(isHidden));
+    if (isHidden) { searchInput?.focus(); }
+  });
+  /* Mobile menu */
+  menuButton?.addEventListener("click", () => {
+    if (!menu) return;
+    const isHidden = menu.classList.contains("hidden");
+    menu.classList.toggle("hidden", !isHidden);
+    menuButton.setAttribute("aria-expanded", String(isHidden));
+    if (isHidden) {
+      menuButton.setAttribute("aria-label", closeMenuLabel);
+      menuPath?.setAttribute("d", "M6 6l12 12M18 6 6 18");
+    } else {
+      menuButton.setAttribute("aria-label", openMenuLabel);
+      menuPath?.setAttribute("d", "M4 6h16M4 12h16M4 18h16");
+    }
+  });
+  /* Cart */
+  function getCart() {
+    try {
+      const stored = localStorage.getItem("shop_cart");
+      if (!stored) return [];
+      const parsed = JSON.parse(stored);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch { return []; }
+  }
+  function updateCartCount() {
+    const countElement = document.getElementById("itemsCount");
+    if (!countElement) return;
+    const cart = getCart();
+    const count = cart.reduce((total, item) => {
+      const quantity = Number(item?.quantity);
+      return total + (Number.isFinite(quantity) && quantity > 0 ? quantity : 0);
+    }, 0);
+    countElement.textContent = String(count);
+    countElement.classList.toggle("hidden", count === 0);
+  }
+  updateCartCount();
+  /* Update the count whenever another component changes the cart. */
+  window.addEventListener("cart-updated", updateCartCount);
+  window.addEventListener("storage", (event) => { if (event.key === "shop_cart") { updateCartCount(); } });
+</script>

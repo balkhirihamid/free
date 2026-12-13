@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://si.pro-max.org/sitemap-index.xml

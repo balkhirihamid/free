@@ -1,0 +1,17 @@
+---
+import Welcome from '../components/Welcome.astro';
+import Layout from '../layouts/Layout.astro';
+import Navbar from '../ui/navbar.astro';
+import Footer from '../ui/footer.astro';
+import { getLangFromUrl, useTranslations } from '../i18n/utils';
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+---
+
+
+<Layout title={t('seo.homeTitle')} description={t('seo.homeDesc')}>
+	<Navbar />
+	<Welcome />
+  <Footer />
+</Layout>
