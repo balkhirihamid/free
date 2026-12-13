@@ -50,8 +50,8 @@ export default defineConfig({
     }),
   ],
   output: 'static',
-  site: "https://balkhirihamid.github.io/",
-  base: 'free/',
+  site: "https://balkhirihamid.github.io",
+  base: '/free/',
   i18n: {
     defaultLocale: 'ar',
     locales: ['ar', 'fr', 'en'],
