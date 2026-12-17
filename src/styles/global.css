@@ -16,4 +16,12 @@ main{
   view-transition-class: content-page;
 }
 
+.googleLoginWrapper > div,
+.googleLoginWrapper iframe {
+  background: transparent !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+  border-radius: inherit !important;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
